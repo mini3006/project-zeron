@@ -31,6 +31,8 @@ xz -dk zeron-*.img.xz
 
 4. 使用备用 TF 卡，保留原卡。核对卡盘符后，用支持整盘写入的工具写入选中的单个 `.img`，执行写后校验。建议用 16GB 或更大的卡。禁止当成 Rockchip `update.img` 或在路由器里当作 `sysupgrade` 包使用。
 
+在 Windows 或 Linux 上还可执行 `python host/verify_openwrt.py 路径/zeron-openwrt-25.12.7-default.img.xz`。保留与压缩包同目录的 `SHA256SUMS`。这个工具只读文件，检查 400 MiB OpenWrt 盘的校验和、分区表、两级引导和板型标记。
+
 ## 第一次启动
 
 先在隔离网络通过 0N 的 Debug 串口操作，参数 **1500000 8N1**。供电口和 USB Host 口均为 Type-C，按丝印区分。参考[硬件手册](https://doc.embedfire.com/linux/rk356x/quick_start/zh/latest/quick_start/lubancat/lubancat-zero.html)。
