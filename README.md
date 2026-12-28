@@ -18,6 +18,12 @@
 
 三套系统通过更换 TF 卡选择。单板同时跑网络、视频和调试服务时，建议从一条低分辨率视频流开始，监测内存、温度和串口丢包。编译大型项目与转换模型留在电脑或云端。
 
+## 独立板级配置 my-board（实验）
+
+[my-board 使用说明](boards/my-board/README.md) · [手动工作流](.github/workflows/my-board.yml)
+
+面向同一块 Zero N 的 Debian 13 Minimal，可分别构建 U-Boot、内核与模块、设备树和根文件系统，也可复用这条工作流的已有组件组装 TF 卡镜像。当前尚未编译或上板验证。下文的三套原有镜像仍使用各自的构建入口。
+
 ## 手动构建与下载
 
 1. 打开上方构建链接，选 **Run workflow** 和 `main`。Linux 构建可选 `both`、`armbian`、`debian`。只选 Debian 时也会先编译 Armbian 的板级组件。

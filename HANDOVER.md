@@ -23,3 +23,9 @@
 1. 先核对 main 最新 SHA 和已有 Actions，避免重复构建。下载 Linux 成品时核对 ZIP 摘要和包内 SHA256SUMS。若需长期保留当前镜像，在到期前另行归档。
 2. [README](https://github.com/mini3006/project-zeron/blob/main/README.md) 推荐 Armbian 作为调试主机。三套镜像均待实机验证。使用备用 TF 卡，保留原卡。记录 Debug 串口 1500000 8N1 启动日志、网口 DHCP、SSH 公钥登录及 zeron-info 结果。
 3. 依照[调试指南](https://github.com/mini3006/project-zeron/blob/main/docs/bench.md)检查 USB 串口、摄像头和 Linux 多媒体功能。1 GB 板先跑单路低分辨率视频，记录内存、温度及丢包。异常参考[稳定性排查](https://github.com/mini3006/project-zeron/blob/main/docs/stability.md)。保留默认 PHY，只有读取到 0x937c4032 才对比 jl2xxx。
+
+## 新增实验路径 my-board
+
+在上述交接基线之上增加了 [my-board](boards/my-board/README.md) 和[仅手动触发的工作流](.github/workflows/my-board.yml)。原有三套镜像和构建入口保持不变。新路径使用 Debian 13 Minimal，可单独生成 U-Boot、内核与模块、DTB、根文件系统，也可在组件兼容时通过运行 ID 重新组装。
+
+本轮只做静态检查及模拟产物校验，没有执行编译、重新打包或上板验证。下次接续时先核对仓库和新工作流的实际运行状态。首次构建需另行确认，不能将旧工作流的成功记录当作 my-board 已通过。

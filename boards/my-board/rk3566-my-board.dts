@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+// The pinned Zero N board file supplies /dts-v1/, RK809 and RGMII wiring.
+#include "rk3566-lubancat-zero-n.dts"
+#include "../../board/zeron.dtsi"
+#ifdef MY_BOARD_JL2XXX
+#include "../../board/jl2xxx.dtsi"
+#endif
+
+/ {
+    chosen {
+        /* U-Boot supplies the actual TF PARTUUID and console at boot. */
+        /delete-property/ bootargs;
+        stdout-path = "serial2:1500000n8";
+    };
+};

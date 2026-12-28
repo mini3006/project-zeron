@@ -1,0 +1,16 @@
+systemd-sysv
+systemd-resolved
+udev
+kmod
+iproute2
+iputils-ping
+ethtool
+openssh-server
+sudo
+passwd
+login
+util-linux
+procps
+usbutils
+ca-certificates
+e2fsprogs

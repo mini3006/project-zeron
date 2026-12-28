@@ -1,0 +1,90 @@
+name: my-board · Zero N Debian 13
+run-name: my-board · ${{ inputs.target }} · ${{ inputs.phy }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 构建目标（all 全量，image 仅组装已有组件）
+        type: choice
+        options: [uboot, kernel, dtb, rootfs, all, image]
+        default: dtb
+        required: true
+      phy:
+        description: 网口时序（仅 PHY ID 0x937c4032 可选 jl2xxx）
+        type: choice
+        options: [default, jl2xxx]
+        default: default
+        required: true
+      run_ids:
+        description: 仅 image 填写四个运行 ID，顺序 uboot,kernel,dtb,rootfs（英文逗号分隔）
+        type: string
+        required: false
+permissions:
+  contents: read
+env:
+  PHY: ${{ inputs.phy }}
+jobs:
+  component:
+    if: github.ref == 'refs/heads/main' && inputs.target != 'image'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.target == 'all' && '["uboot","kernel","dtb","rootfs"]' || format('["{0}"]', inputs.target)) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build selected component
+        env:
+          PART: ${{ matrix.part }}
+        run: bash boards/my-board/runner.sh "$PART"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: my-board-${{ matrix.part }}
+          path: out/my-board/${{ matrix.part }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+  image:
+    needs: component
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((inputs.target == 'all' && needs.component.result == 'success') ||
+       (inputs.target == 'image' && needs.component.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: inputs.target == 'all'
+        with:
+          pattern: my-board-*
+          path: out/downloads
+      - if: inputs.target == 'all'
+        run: |
+          mkdir -p out/my-board
+          for name in uboot kernel dtb rootfs; do
+            mv "out/downloads/my-board-$name" "out/my-board/$name"
+          done
+      - name: Verify and retrieve previous components
+        if: inputs.target == 'image'
+        env:
+          RUN_IDS: ${{ inputs.run_ids }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash boards/my-board/reuse.sh
+      - name: Assemble TF disk
+        run: bash boards/my-board/runner.sh image
+      - uses: actions/upload-artifact@v7
+        with:
+          name: my-board-debian-trixie-${{ inputs.phy }}
+          path: out/my-board/image/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
