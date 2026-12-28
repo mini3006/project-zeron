@@ -10,8 +10,8 @@ download "$base/openwrt-imagebuilder-$rel-rockchip-armv8.Linux-x86_64.tar.zst" \
   880a78cc53147f924b6e271867bb883522c49f74492accd96dc6abc5e79cb0b8 ib.tar.zst
 linux_sha=9996dbb27157f37ead16b49d64fef540a5a49e87165aeb129dd088d1dfc18f3a
 uboot_sha=b4f032848e56cc8f213ad59f9132c084dbbb632bc29176d024e58220e0efdf4a
-download https://sources.openwrt.org/linux-6.12.122.tar.xz "$linux_sha" linux.tar.xz ||
-  download https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.122.tar.xz "$linux_sha" linux.tar.xz
+download https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.122.tar.xz "$linux_sha" linux.tar.xz ||
+  download https://sources.openwrt.org/linux-6.12.122.tar.xz "$linux_sha" linux.tar.xz
 download https://sources.openwrt.org/u-boot-2025.10.tar.bz2 "$uboot_sha" uboot.tar.bz2 ||
   download https://ftp.denx.de/pub/u-boot/u-boot-2025.10.tar.bz2 "$uboot_sha" uboot.tar.bz2
 fw=https://raw.githubusercontent.com/armbian/rkbin/master/rk35
@@ -23,6 +23,9 @@ tar -xf linux.tar.xz -C linux --strip-components=1 linux-6.12.122/arch/arm64/boo
 tar -xf uboot.tar.bz2 -C uboot --strip-components=1
 tar -xf ib.tar.zst -C ib --strip-components=1
 dt="$UP/kernel/archive/rockchip64-6.18/dt"
+# Linux 6.12 has no vdec label. The 6.18-only SRAM deletion also applies
+# only to open TF-A, while this target uses Rockchip BL31.
+sed '/^&vdec {$/,/^};$/d' "$dt/rk3566-kray-som-rkc.dtsi" > rk3566-kray-som-rkc.dtsi
 cp "$dt/$DT.dts" zeron.dts
 cat "$ROOT/board/zeron.dtsi" >> zeron.dts
 if [[ $PHY == jl2xxx ]]; then cat "$ROOT/board/jl2xxx.dtsi" >> zeron.dts; fi
