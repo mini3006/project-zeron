@@ -1,0 +1,28 @@
+name: Board checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['board/**', 'openwrt/**', 'scripts/**', 'tools/**', 'tests/**', '.github/workflows/check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check scripts and board preparation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends device-tree-compiler python3-serial
+          bash tests/check.sh
+      - name: Resolve Debian 13 arm64 packages
+        run: |
+          docker run --rm -v "$PWD/board:/board:ro" debian:trixie bash -ec '
+            dpkg --add-architecture arm64
+            apt-get update -qq
+            apt-get -s -o Dir::State::status=/dev/null -o APT::Architecture=arm64 --no-install-recommends install $(cat /board/packages) systemd-sysv udev systemd-resolved
+          '

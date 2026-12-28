@@ -3,10 +3,11 @@ source scripts/sources.sh
 apt-get update -qq
 apt-get install -y --no-install-recommends git ca-certificates wget curl gcc-aarch64-linux-gnu \
     g++-aarch64-linux-gnu libc6-dev-arm64-cross cmake meson ninja-build mmdebstrap \
-    qemu-user qemu-user-binfmt make pkg-config python3 xz-utils file patch bc \
+    arch-test qemu-user qemu-user-binfmt make pkg-config python3 xz-utils file patch bc \
     bison flex libssl-dev device-tree-compiler rsync gdisk fdisk kmod e2fsprogs \
     u-boot-tools sudo locales zstd uuid-runtime
 git config --global --add safe.directory /src
+arch-test arm64
 if [[ $1 == multimedia ]]; then
     setup_port
     bash "$WORK/port/scripts/build-multimedia.sh"
