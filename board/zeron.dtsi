@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: MIT */
+/* 0N has no soldered eMMC. Start conservatively on an unknown TF card. */
+&sdhci { status = "disabled"; };
+&sdmmc0 {
+    /delete-property/ sd-uhs-sdr104;
+    /delete-property/ sd-uhs-sdr50;
+    /delete-property/ sd-uhs-sdr25;
+    /delete-property/ sd-uhs-sdr12;
+    /delete-property/ sd-uhs-ddr50;
+    no-1-8-v;
+    max-frequency = <50000000>;
+    cap-sd-highspeed;
+};

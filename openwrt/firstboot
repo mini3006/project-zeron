@@ -1,0 +1,13 @@
+#!/bin/sh
+# Single Ethernet port on an existing LAN. Do not start a second DHCP server.
+uci set system.@system[0].hostname='zeron'
+uci set network.lan.proto='dhcp'
+for key in ipaddr netmask ip6assign; do uci -q delete network.lan.$key || :; done
+uci set dhcp.lan.ignore='1'
+uci set dhcp.lan.ra='disabled'
+uci set dhcp.lan.dhcpv6='disabled'
+uci set dhcp.lan.ndp='disabled'
+uci set dropbear.@dropbear[0].PasswordAuth='off'
+uci set dropbear.@dropbear[0].RootPasswordAuth='off'
+for s in system network dhcp dropbear; do uci commit "$s" || exit 1; done
+exit 0

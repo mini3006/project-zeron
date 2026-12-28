@@ -1,0 +1,38 @@
+name: OpenWrt 25.12 · Zero N
+on:
+  workflow_dispatch:
+    inputs:
+      phy:
+        description: Ethernet timing (use jl2xxx only for PHY 0x937c4032)
+        type: choice
+        options: [default, jl2xxx]
+        default: default
+permissions:
+  contents: read
+concurrency:
+  group: openwrt-${{ inputs.phy }}
+  cancel-in-progress: false
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install cross compiler and image tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross device-tree-compiler u-boot-tools bison flex libssl-dev swig python3-dev python3-setuptools python3-pyelftools libgnutls28-dev fdisk e2fsprogs zstd jq libncurses-dev rsync unzip gawk file
+      - name: Build RK3566 loader, Zero N DTB and native OpenWrt disk
+        env:
+          PHY: ${{ inputs.phy }}
+        run: bash scripts/openwrt.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeron-openwrt-${{ inputs.phy }}
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

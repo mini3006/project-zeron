@@ -1,0 +1,8 @@
+/work/
+/out/
+__pycache__/
+*.pyc
+*.log
+*.img*
+*.pem
+.env

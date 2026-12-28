@@ -1,0 +1,19 @@
+#!/bin/sh
+# Read-only. No I2C scan, GPIO export, serial attachment or video capture.
+printf '\n== Board ==\n'
+if [ -r /proc/device-tree/model ]; then tr -d '\000' </proc/device-tree/model; echo; fi
+uname -r
+uptime
+grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree|CmaTotal|CmaFree):' /proc/meminfo
+for p in /sys/class/net/*/phydev/phy_id /sys/class/net/*/statistics/rx_errors /sys/class/net/*/statistics/tx_errors /sys/class/thermal/thermal_zone*/temp /sys/class/watchdog/*/bootstatus; do
+    if [ -r "$p" ]; then printf '%s  ' "$p"; cat "$p"; fi
+done
+printf '\n== Local devices ==\n'
+for p in /dev/serial/by-id/* /dev/ttyUSB* /dev/ttyACM* /dev/ttyS* /dev/i2c-* /dev/spidev* /dev/gpiochip* /dev/media* /dev/video* /dev/dri/* /dev/mpp_service /dev/rga /sys/class/pwm/pwmchip* /sys/fs/pstore/*; do
+    if [ -e "$p" ]; then echo "$p"; fi
+done
+if command -v lsusb >/dev/null; then lsusb; fi
+if command -v v4l2-ctl >/dev/null; then v4l2-ctl --list-devices; fi
+printf '\n== Recent kernel events ==\n'
+dmesg 2>/dev/null | grep -Ei 'rknpu|uvcvideo|rkisp|reset reason|watchdog|mmc.*(error|timeout)|I/O error|ext4-fs error|oom-kill|thermal|panic|link is (up|down)' | tail -n 40
+exit 0
