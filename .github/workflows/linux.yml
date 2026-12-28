@@ -1,0 +1,61 @@
+name: Armbian and Debian · Zero N
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Images sharing the RK3566 vendor kernel
+        type: choice
+        options: [both, armbian, debian]
+        default: both
+      phy:
+        description: Ethernet timing (jl2xxx only for PHY 0x937c4032)
+        type: choice
+        options: [default, jl2xxx]
+        default: default
+permissions:
+  contents: read
+concurrency:
+  group: zeron-linux-${{ inputs.phy }}
+  cancel-in-progress: false
+jobs:
+  multimedia:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/prepare.sh multimedia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: media-${{ github.run_id }}
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+  images:
+    needs: multimedia
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: media-${{ github.run_id }}
+          path: media/
+      - name: Build and inspect bootloader, kernel, DTBs and root filesystems
+        env:
+          PHY: ${{ inputs.phy }}
+          SYSTEM: ${{ inputs.system }}
+        run: bash scripts/prepare.sh images
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeron-${{ inputs.system }}-${{ inputs.phy }}
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

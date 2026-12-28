@@ -1,0 +1,13 @@
+#!/bin/bash
+# Emit only camera bytes on stdout. No network listener or permanent recording.
+set -euo pipefail
+if [[ $# -ne 2 || ! $2 =~ ^/dev/video[0-9]+$ || ! -c $2 ]]; then
+    echo "usage: zeron-camera jpeg|mjpeg|h264 /dev/videoN" >&2
+    exit 2
+fi
+case "$1" in
+    jpeg) exec gst-launch-1.0 -q v4l2src device="$2" num-buffers=1 ! image/jpeg ! jpegparse ! fdsink fd=1 ;;
+    mjpeg) exec gst-launch-1.0 -q v4l2src device="$2" ! image/jpeg ! jpegparse ! fdsink fd=1 ;;
+    h264) exec gst-launch-1.0 -q v4l2src device="$2" ! video/x-raw,format=NV12 ! mpph264enc ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! fdsink fd=1 ;;
+    *) exit 2 ;;
+esac

@@ -1,0 +1,25 @@
+#!/bin/bash
+# Host-side diagnostics on a running Zero N. No device receives a flash/reset.
+set -u
+bad=0
+check() {
+    local item=$1
+    shift
+    if "$@" >/dev/null 2>&1; then echo "PASS $item"; else echo "FAIL $item"; bad=1; fi
+}
+check board grep -aq 'embedfire,lubancat-zero-n' /proc/device-tree/compatible
+check mpp test -e /dev/mpp_service
+check encoder gst-inspect-1.0 mpph264enc
+check decoder gst-inspect-1.0 mppvideodec
+check rknpu-driver bash -c 'grep -sq rknpu /sys/class/drm/card*/device/uevent || test -e /sys/kernel/debug/rknpu || test -d /sys/bus/platform/drivers/RKNPU'
+check synthetic-h264 timeout 20 gst-launch-1.0 -q videotestsrc num-buffers=12 ! video/x-raw,format=NV12,width=640,height=480 ! mpph264enc ! h264parse ! fakesink
+check debug-tools bash -c 'for tool in openocd gdb-multiarch picocom gpioinfo v4l2-ctl; do command -v "$tool" || exit 1; done'
+if [[ -e /usr/lib/librknnrt.so ]]; then
+    check rknn-inference timeout 40 /usr/share/kray-som-rkc/npu-test/run.sh
+else
+    echo "SKIP RKNN runtime not installed (sudo kray-get-proprietary rknn)"
+fi
+for dev in /sys/class/video4linux/video*/name; do
+    [[ ! -r $dev ]] || printf '%s %s\n' "$dev" "$(cat "$dev")"
+done
+exit "$bad"

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Run locally over UART. Never put personal keys in GitHub or the image.
+set -euo pipefail
+[[ $EUID == 0 ]]
+if ! id bench >/dev/null 2>&1; then
+    useradd -m -s /bin/bash bench
+fi
+for group in sudo dialout video render plugdev; do
+    if getent group "$group" >/dev/null; then usermod -aG "$group" bench; fi
+done
+passwd bench
+echo 'Paste a single SSH public key for bench, then press Enter.'
+IFS= read -r key
+[[ $key =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256)[[:space:]] ]]
+printf '%s\n' "$key" | ssh-keygen -lf -
+dir=/home/bench/.ssh
+runuser -u bench -- mkdir -p -m 700 "$dir"
+# Do not follow symlinks as root inside a user's home.
+printf '%s\n' "$key" | runuser -u bench -- sh -c 'umask 077; cat >> "$HOME/.ssh/authorized_keys"'
+install -d -m 755 /run/sshd
+ssh-keygen -A
+sshd -t
+systemctl enable --now ssh
+echo 'Login as bench with the matching private key.'

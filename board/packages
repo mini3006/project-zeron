@@ -1,0 +1,5 @@
+openssh-server sudo curl ca-certificates usbutils ethtool i2c-tools gpiod
+picocom python3-serial python3-smbus python3-spidev openocd gdb-multiarch
+libusb-1.0-0 v4l-utils gstreamer1.0-tools gstreamer1.0-plugins-base
+gstreamer1.0-plugins-good gstreamer1.0-plugins-bad libdrm2 iperf3
+stress-ng device-tree-compiler nftables liblzma5 zlib1g kmod
