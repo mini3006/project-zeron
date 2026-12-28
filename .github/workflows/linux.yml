@@ -23,11 +23,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: bash scripts/prepare.sh multimedia
-      - uses: actions/upload-artifact@v4
+      - uses: actions/cache@v5
+        id: media
+        with:
+          path: out/
+          key: trixie-arm64-media-v1-${{ hashFiles('scripts/sources.sh', 'scripts/linux.sh') }}
+      - if: steps.media.outputs.cache-hit != 'true'
+        run: bash scripts/prepare.sh multimedia
+      - run: cd out && sha256sum -c MEDIA.SHA256
+      - uses: actions/upload-artifact@v7
         with:
           name: media-${{ github.run_id }}
           path: out/
@@ -40,10 +47,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: media-${{ github.run_id }}
           path: media/
@@ -52,7 +59,7 @@ jobs:
           PHY: ${{ inputs.phy }}
           SYSTEM: ${{ inputs.system }}
         run: bash scripts/prepare.sh images
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: zeron-${{ inputs.system }}-${{ inputs.phy }}
           path: out/

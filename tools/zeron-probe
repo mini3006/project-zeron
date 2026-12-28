@@ -1,0 +1,16 @@
+#!/bin/bash
+# Manually start an SWD session for a known target, never guess or flash.
+set -euo pipefail
+if [[ $# -ne 2 || ! $1 =~ ^(jlink|cmsis-dap|stlink)$ || ! $2 =~ ^[A-Za-z0-9_.-]+$ ]]; then
+    echo 'usage: zeron-probe jlink|cmsis-dap|stlink TARGET (e.g. stm32f4x)' >&2
+    exit 2
+fi
+dir=/usr/share/openocd/scripts
+test -r "$dir/interface/$1.cfg" && test -r "$dir/target/$2.cfg" || {
+    echo 'Missing OpenOCD adapter or target configuration.' >&2
+    exit 2
+}
+transport=swd
+if [[ $1 == stlink ]]; then transport=hla_swd; fi
+exec openocd -c 'bindto 127.0.0.1' -c 'tcl_port disabled' -c 'telnet_port disabled' \
+    -f "$dir/interface/$1.cfg" -c "transport select $transport" -f "$dir/target/$2.cfg" -c 'adapter speed 1000'

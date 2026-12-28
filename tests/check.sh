@@ -3,7 +3,14 @@ set -euo pipefail
 for f in scripts/*.sh tools/zeron-* board/*.sh board/*.csc openwrt/firstboot; do bash -n "$f"; done
 for f in openwrt/firstboot tools/zeron-info; do dash -n "$f"; done
 python3 -m compileall -q scripts tools
+python3 -m unittest discover -s tests -v
 source scripts/port.sh
+mkdir -p "$WORK/testroot/etc" "$WORK/testroot/boot"
+touch "$WORK/testroot/etc/issue" "$WORK/testroot/boot/armbianEnv.txt"
+bash "$UP/zeron/provision.sh" "$WORK/testroot" armbian
+test -x "$WORK/testroot/usr/local/bin/zeron-probe"
+test -s "$WORK/testroot/usr/local/share/zeron/serial_log.py"
+grep -Fx 'fdtfile=rockchip/rk3566-lubancat-zero-n.dtb' "$WORK/testroot/boot/armbianEnv.txt"
 kernel=453efc7fb4ab346541693620d21e3cc4b73b8d3c
 mkdir -p "$WORK/linux"
 curl -fsSL --retry 3 "https://codeload.github.com/armbian/linux-rockchip/tar.gz/$kernel" |

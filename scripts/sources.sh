@@ -14,7 +14,8 @@ mkdir -p "$WORK" "$OUT"
 download() {
     local url=$1 sha=$2 dst=$3
     if ! echo "$sha  $dst" | sha256sum --status -c; then
-        curl -fsSL --retry 4 --retry-all-errors "$url" -o "$dst"
+        echo "Fetching $url"
+        curl --connect-timeout 20 --max-time 240 -fsSL --retry 2 --retry-all-errors "$url" -o "$dst" || return 1
         echo "$sha  $dst" | sha256sum -c
     fi
 }

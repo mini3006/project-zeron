@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install cross compiler and image tools
@@ -29,7 +29,7 @@ jobs:
         env:
           PHY: ${{ inputs.phy }}
         run: bash scripts/openwrt.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: zeron-openwrt-${{ inputs.phy }}
           path: out/

@@ -2,7 +2,7 @@
 set -euo pipefail
 # Disposable, standard GitHub-hosted runners only.
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
-if [[ ${1:-} == images ]]; then
+if [[ ${1:-} == images || ${1:-} == multimedia ]]; then
     sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
 fi
 sudo apt-get update -qq

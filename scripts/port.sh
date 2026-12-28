@@ -5,14 +5,22 @@ setup_port
 cfg="$UP/config/boards/kray-som-rkc.csc"
 test "$(grep -c '^function .*__kray_som_rkc_hailo.*()' "$cfg")" = 2
 sed -i -e '/^function .*__kray_som_rkc_hailo.*() {$/,/^}$/d' \
+       -e '/^function .*__kray_som_rkc_rpi_camera_drivers() {$/,/^}$/d' \
+       -e '/^function .*__kray_som_rkc_camera_drivers() {$/,/^}$/d' \
+       -e '/chroot_sdcard systemctl enable kray-cam-3a.service/d' \
        -e 's|^BOOT_FDT_FILE=.*|BOOT_FDT_FILE="rockchip/rk3566-lubancat-zero-n.dtb"|' "$cfg"
+! grep -q 'opts_n+=.*VIDEO_IMX415' "$cfg" || exit 1
 grep -Fxq 'BOOT_FDT_FILE="rockchip/rk3566-lubancat-zero-n.dtb"' "$cfg"
 cp -a board "$UP/zeron"
 cp -a tools "$UP/zeron/"
+cp host/serial_log.py "$UP/zeron/"
 cat board/bench.csc >> "$cfg"
 bash -n "$cfg"
 dt="$UP/kernel/rk35xx-vendor-6.1/dt"
 over="$UP/overlay/rk35xx-vendor-6.1"
+# Keep derivative overlays out of the boot menu. Its CSI pinout is different.
+mkdir -p "$WORK/derivative-overlays"
+mv "$over"/kray-som-rkc-*.dts "$WORK/derivative-overlays/"
 cat board/zeron.dtsi >> "$dt/$DT.dts"
 if [[ $PHY == jl2xxx ]]; then cat board/jl2xxx.dtsi >> "$dt/$DT.dts"; fi
 

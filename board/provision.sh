@@ -5,6 +5,7 @@ r=$1
 [[ -n $r && $r != / && -d $r/etc ]]
 install -d "$r/usr/local/bin" "$r/etc/ssh/sshd_config.d" "$r/etc/systemd/journald.conf.d"
 install -m 0755 "$dir"/tools/zeron-* "$r/usr/local/bin"
+install -Dm644 "$dir/serial_log.py" "$r/usr/local/share/zeron/serial_log.py"
 printf 'zeron\n' > "$r/etc/hostname"
 printf '%s\n' "$2" > "$r/etc/zeron-flavour"
 cat > "$r/etc/ssh/sshd_config.d/00-zeron.conf" <<'EOF'

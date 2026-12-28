@@ -20,7 +20,7 @@ cp -a "$src/etc/kray-cam-3a.conf" "$r/etc/"
 cp -a "$src/usr/lib/systemd/system/kray-cam-3a.service" "$r/usr/lib/systemd/system/"
 cp /src/media/*.deb "$r/tmp/"
 chroot "$r" sh -ec 'dpkg -i /tmp/*.deb; ldconfig; rm /tmp/*.deb'
-bash board/provision.sh "$r" debian
+bash "$WORK/port/userpatches/zeron/provision.sh" "$r" debian
 echo '127.0.1.1 zeron' >> "$r/etc/hosts"
 echo 'root:1234' | chroot "$r" chpasswd
 chroot "$r" chage -d 0 root
@@ -30,7 +30,7 @@ mkdir -p "$r/etc/systemd/system/ssh.service.d" "$r/etc/systemd/network"
 printf '[Service]\nExecStartPre=\nExecStartPre=/usr/bin/ssh-keygen -A\nExecStartPre=/usr/sbin/sshd -t\n' > "$r/etc/systemd/system/ssh.service.d/keys.conf"
 printf '[Match]\nType=ether\n\n[Network]\nDHCP=yes\n' > "$r/etc/systemd/network/20-wired.network"
 ln -sf /run/systemd/resolve/stub-resolv.conf "$r/etc/resolv.conf"
-systemctl --root="$r" enable systemd-networkd systemd-resolved serial-getty@ttyS2.service ssh kray-cam-3a.service
+systemctl --root="$r" enable systemd-networkd systemd-resolved serial-getty@ttyS2.service ssh
 uuid=$(uuidgen)
 echo "$uuid" > "$WORK/root.uuid"
 echo "UUID=$uuid / ext4 defaults,noatime 0 1" > "$r/etc/fstab"
