@@ -1,5 +1,7 @@
 #!/bin/bash
 # Called from linux.sh in the throwaway Debian build container.
+trap 'echo "Image check failed: $BASH_SOURCE:$LINENO: $BASH_COMMAND" >&2' ERR
+set -E
 disk=${images[0]}
 src="$WORK/mounted"
 mkdir -p "$src"
@@ -23,6 +25,7 @@ check_root() {
     grep -Fx "fdtfile=rockchip/$DT.dtb" "$r/boot/armbianEnv.txt"
     for file in boot/Image boot/uInitrd boot/boot.scr usr/local/bin/ffmpeg usr/sbin/kray-get-proprietary \
         usr/share/kray-som-rkc/npu-test/npu_test usr/local/bin/zeron-check usr/bin/openocd usr/bin/gdb-multiarch; do
+        echo "Checking /$file"
         chroot "$r" test -s "/$file"
     done
     dtb="$r$(chroot "$r" readlink -f /boot/dtb)/rockchip"
@@ -38,6 +41,7 @@ check_root() {
     grep h264_rkmpp "$WORK/encoders"
     test -d "$r/usr/lib/modules"
     for feature in VIDEO_GC2053 VIDEO_GC4653 VIDEO_IMX415 VIDEO_OV8858 USB_VIDEO_CLASS ROCKCHIP_RKNPU ROCKCHIP_MPP_SERVICE USB_SERIAL_CH341 USB_SERIAL_CP210X USB_SERIAL_FTDI_SIO; do
+        echo "Verifying $feature"
         grep -Eh "^CONFIG_${feature}=(m|y)$" "$r"/boot/config-*
     done
     chroot "$r" dpkg-query -W > "$OUT/zeron-$(cat "$r/etc/zeron-flavour").packages"

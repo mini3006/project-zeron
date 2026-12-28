@@ -54,11 +54,22 @@ jobs:
         with:
           name: media-${{ github.run_id }}
           path: media/
+      - uses: actions/cache/restore@v5
+        id: platform
+        with:
+          path: platform-cache.tar
+          key: zeron-bsp-v1-${{ inputs.phy }}-${{ hashFiles('board/**', 'scripts/port.sh', 'scripts/camera.py', 'scripts/sources.sh') }}
       - name: Build and inspect bootloader, kernel, DTBs and root filesystems
         env:
           PHY: ${{ inputs.phy }}
           SYSTEM: ${{ inputs.system }}
         run: bash scripts/prepare.sh images
+      - uses: actions/cache/save@v5
+        if: always() && !cancelled() && steps.platform.outputs.cache-hit != 'true' && hashFiles('platform-cache.tar') != ''
+        continue-on-error: true
+        with:
+          path: platform-cache.tar
+          key: ${{ steps.platform.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
           name: zeron-${{ inputs.system }}-${{ inputs.phy }}
