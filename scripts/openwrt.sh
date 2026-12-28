@@ -49,7 +49,20 @@ echo "$rel" > files/etc/zeron-openwrt
 # loader, board FDT, partition table, boot script and sysupgrade metadata.
 packages="kmod-video-uvc kmod-usb-acm kmod-usb-serial-ch341 kmod-usb-serial-cp210x kmod-usb-serial-ftdi kmod-usb-net-rtl8152 usbutils ethtool picocom v4l-utils ffmpeg ffprobe -wpad-basic-mbedtls"
 make -C ib image PROFILE=radxa_zero-3e PACKAGES="$packages" FILES="$WORK/files" ROOTFS_PARTSIZE=256 DISABLED_SERVICES="uhttpd dnsmasq odhcpd"
-gzip -dc ib/bin/targets/rockchip/armv8/*-radxa_zero-3e-ext4-sysupgrade.img.gz > template.img
+# OpenWrt appends fwtool metadata after the gzip member. Extract exactly
+# that member, checking its CRC and end-of-stream before parsing partitions.
+python3 - ib/bin/targets/rockchip/armv8/*-radxa_zero-3e-ext4-sysupgrade.img.gz <<'PY'
+import sys
+import zlib
+decoder = zlib.decompressobj(wbits=31)
+with open(sys.argv[1], "rb") as compressed, open("template.img", "wb") as disk:
+    while not decoder.eof:
+        chunk = compressed.read(65536)
+        if not chunk:
+            raise SystemExit("truncated OpenWrt gzip stream")
+        disk.write(decoder.decompress(chunk))
+    disk.write(decoder.flush())
+PY
 for n in 1 2; do
     read -r start size < <(sfdisk --json template.img | jq -r ".partitiontable.partitions[$((n-1))] | \"\\(.start) \\(.size)\"")
     dd if=template.img of="part$n" bs=512 skip="$start" count="$size" status=none
