@@ -8,10 +8,12 @@ rel=25.12.7
 base=https://downloads.openwrt.org/releases/$rel/targets/rockchip/armv8
 download "$base/openwrt-imagebuilder-$rel-rockchip-armv8.Linux-x86_64.tar.zst" \
   880a78cc53147f924b6e271867bb883522c49f74492accd96dc6abc5e79cb0b8 ib.tar.zst
-download https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.122.tar.xz \
-  9996dbb27157f37ead16b49d64fef540a5a49e87165aeb129dd088d1dfc18f3a linux.tar.xz
-download https://ftp.denx.de/pub/u-boot/u-boot-2025.10.tar.bz2 \
-  b4f032848e56cc8f213ad59f9132c084dbbb632bc29176d024e58220e0efdf4a uboot.tar.bz2
+linux_sha=9996dbb27157f37ead16b49d64fef540a5a49e87165aeb129dd088d1dfc18f3a
+uboot_sha=b4f032848e56cc8f213ad59f9132c084dbbb632bc29176d024e58220e0efdf4a
+download https://sources.openwrt.org/linux-6.12.122.tar.xz "$linux_sha" linux.tar.xz ||
+  download https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.122.tar.xz "$linux_sha" linux.tar.xz
+download https://sources.openwrt.org/u-boot-2025.10.tar.bz2 "$uboot_sha" uboot.tar.bz2 ||
+  download https://ftp.denx.de/pub/u-boot/u-boot-2025.10.tar.bz2 "$uboot_sha" uboot.tar.bz2
 fw=https://raw.githubusercontent.com/armbian/rkbin/master/rk35
 download "$fw/rk3566_ddr_1056MHz_v1.21.bin" 8c9bf50c0d9220fecd13de06e0b69119c4e10efff83b061e3f09995995ffc8b6 ddr.bin
 download "$fw/rk3568_bl31_v1.44.elf" 65110f822fdbdd0163ce2dabc60591e7a8a0ffbc9471780e29eef0062f9ed7b6 bl31.elf
@@ -34,7 +36,7 @@ cpp -nostdinc -undef -D__DTS__ -I "$dt" -I linux/include -I linux/arch/arm64/boo
     make -s kray-som-rkc-rk3566_defconfig
     scripts/config --disable TOOLS_MKEFICAPSULE --enable CMD_BOOTI --enable CMD_PART
     make -s olddefconfig
-    make -sj"$(nproc)" BL31="$WORK/bl31.elf" ROCKCHIP_TPL="$WORK/ddr.bin"
+    make -sj"$(nproc)" BL31="$WORK/bl31.elf" ROCKCHIP_TPL="$WORK/ddr.bin" </dev/null
     test -s u-boot-rockchip.bin
 )
 install -Dm755 "$ROOT/openwrt/firstboot" files/etc/uci-defaults/99-zeron
@@ -42,8 +44,8 @@ install -Dm755 "$ROOT/tools/zeron-info" files/usr/bin/zeron-info
 echo "$rel" > files/etc/zeron-openwrt
 # The template resolves packages for the common RK3566 kernel. Discard its
 # loader, board FDT, partition table, boot script and sysupgrade metadata.
-packages="kmod-video-uvc kmod-usb-acm kmod-usb-serial-ch341 kmod-usb-serial-cp210x kmod-usb-serial-ftdi kmod-usb-net-rtl8152 usbutils ethtool picocom v4l-utils -wpad-basic-mbedtls"
-make -C ib image PROFILE=radxa_zero-3e PACKAGES="$packages" FILES="$WORK/files" ROOTFS_PARTSIZE=256
+packages="kmod-video-uvc kmod-usb-acm kmod-usb-serial-ch341 kmod-usb-serial-cp210x kmod-usb-serial-ftdi kmod-usb-net-rtl8152 usbutils ethtool picocom v4l-utils ffmpeg ffprobe -wpad-basic-mbedtls"
+make -C ib image PROFILE=radxa_zero-3e PACKAGES="$packages" FILES="$WORK/files" ROOTFS_PARTSIZE=256 DISABLED_SERVICES="uhttpd dnsmasq odhcpd"
 gzip -dc ib/bin/targets/rockchip/armv8/*-radxa_zero-3e-ext4-sysupgrade.img.gz > template.img
 for n in 1 2; do
     read -r start size < <(sfdisk --json template.img | jq -r ".partitiontable.partitions[$((n-1))] | \"\\(.start) \\(.size)\"")
@@ -69,7 +71,8 @@ sfdisk --verify "$img"
 debugfs -R 'cat /etc/zeron-openwrt' part2 | grep -Fx "$rel"
 debugfs -R 'cat /etc/uci-defaults/99-zeron' part2 | grep -F 'lan.ignore'
 xz -T2 -3 -c "$img" > "$OUT/$img.xz"
-cp ib/bin/targets/rockchip/armv8/*-radxa_zero-3e.manifest "$OUT/$name.manifest"
+cp ib/bin/targets/rockchip/armv8/*.manifest "$OUT/$name.manifest"
+grep -E '^kmod-video-uvc[[:space:]]' "$OUT/$name.manifest"
 { record; echo "OpenWrt=$rel kernel=6.12.122 u-boot=2025.10"; } > "$OUT/$name.txt"
 cd "$OUT"
 sha256sum "$name"* > SHA256SUMS
